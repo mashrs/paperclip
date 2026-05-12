@@ -225,12 +225,16 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function normalizePortablePath(input: string) {
+export function normalizePortablePath(input: string) {
   const parts: string[] = [];
   for (const segment of input.replace(/\\/g, "/").replace(/^\.\/+/, "").replace(/^\/+/, "").split("/")) {
     if (!segment || segment === ".") continue;
     if (segment === "..") {
-      if (parts.length > 0) parts.pop();
+      if (parts.length > 0) {
+        parts.pop();
+      } else {
+        return "";
+      }
       continue;
     }
     parts.push(segment);
