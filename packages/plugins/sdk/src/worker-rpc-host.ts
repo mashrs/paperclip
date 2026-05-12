@@ -1295,14 +1295,9 @@ export function startWorkerRpcHost(options: WorkerRpcHostOptions): WorkerRpcHost
     }
 
     // Schedule cleanup after we send the response.
-    // Use setImmediate to let the response flush before exiting.
-    // Only call process.exit() when running with real process streams.
-    // When custom streams are provided (tests), just clean up.
+    // Use setImmediate to let the response flush before cleanup.
     setImmediate(() => {
       cleanup();
-      if (!options.stdin && !options.stdout) {
-        process.exit(0);
-      }
     });
   }
 
@@ -1633,30 +1628,17 @@ export function startWorkerRpcHost(options: WorkerRpcHostOptions): WorkerRpcHost
 
   readline.on("line", handleLine);
 
-  // If stdin closes, we should exit gracefully
+  // If stdin closes, clean up gracefully
   readline.on("close", () => {
     if (running) {
       cleanup();
-      if (!options.stdin && !options.stdout) {
-        process.exit(0);
-      }
     }
   });
 
-  // Handle uncaught errors in the worker process.
+  // Handle unhandled rejections in the worker process.
   // Only install these when using the real process streams (not in tests
   // where the caller provides custom streams).
   if (!options.stdin && !options.stdout) {
-    process.on("uncaughtException", (err) => {
-      notifyHost("log", {
-        level: "error",
-        message: `Uncaught exception: ${err.message}`,
-        meta: { stack: err.stack },
-      });
-      // Give the notification a moment to flush, then exit
-      setTimeout(() => process.exit(1), 100);
-    });
-
     process.on("unhandledRejection", (reason) => {
       const message = reason instanceof Error ? reason.message : String(reason);
       const stack = reason instanceof Error ? reason.stack : undefined;

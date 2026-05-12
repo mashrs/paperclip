@@ -36,7 +36,6 @@ async function main() {
 
   const shutdown = async () => {
     await server.close();
-    process.exit(0);
   };
 
   process.on("SIGINT", () => {
@@ -50,5 +49,5 @@ async function main() {
 void main().catch((error) => {
   // eslint-disable-next-line no-console
   console.error(error instanceof Error ? error.message : String(error));
-  process.exit(1);
+  process.exitCode = 1;
 });
