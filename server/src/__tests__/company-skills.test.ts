@@ -6,6 +6,7 @@ import {
   discoverProjectWorkspaceSkillDirectories,
   findMissingLocalSkillIds,
   normalizeGitHubSkillDirectory,
+  normalizePortablePath,
   parseSkillImportSourceInput,
   readLocalSkillImportFromDirectory,
 } from "../services/company-skills.js";
@@ -225,5 +226,42 @@ describe("missing local skill reconciliation", () => {
     ]);
 
     expect(missingIds).toEqual(["skill-1"]);
+  });
+});
+
+describe("normalizePortablePath", () => {
+  it("collapses . and empty segments", () => {
+    expect(normalizePortablePath("./foo/./bar")).toBe("foo/bar");
+    expect(normalizePortablePath("foo//bar")).toBe("foo/bar");
+  });
+
+  it("resolves .. segments within path", () => {
+    expect(normalizePortablePath("foo/bar/../baz")).toBe("foo/baz");
+    expect(normalizePortablePath("foo/bar/../../baz")).toBe("baz");
+  });
+
+  it("rejects .. segments that escape root", () => {
+    expect(normalizePortablePath("../etc/passwd")).toBe("");
+    expect(normalizePortablePath("../../../etc/passwd")).toBe("");
+    expect(normalizePortablePath("foo/../../../etc/passwd")).toBe("");
+  });
+
+  it("converts backslashes to forward slashes", () => {
+    expect(normalizePortablePath("foo\\bar\\baz")).toBe("foo/bar/baz");
+  });
+
+  it("strips leading ./ and / prefixes", () => {
+    expect(normalizePortablePath("./foo/bar")).toBe("foo/bar");
+    expect(normalizePortablePath("/foo/bar")).toBe("foo/bar");
+  });
+
+  it("returns empty string for paths that collapse to nothing", () => {
+    expect(normalizePortablePath("..")).toBe("");
+    expect(normalizePortablePath("../..")).toBe("");
+  });
+
+  it("preserves normal relative paths", () => {
+    expect(normalizePortablePath("foo/bar/baz.md")).toBe("foo/bar/baz.md");
+    expect(normalizePortablePath("SKILL.md")).toBe("SKILL.md");
   });
 });
